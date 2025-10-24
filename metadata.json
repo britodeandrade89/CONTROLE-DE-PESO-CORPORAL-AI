@@ -1,0 +1,5 @@
+{
+  "name": "Controle de Peso Corporal AI",
+  "description": "A PWA to track your body weight evolution with the help of Gemini AI.",
+  "requestFramePermissions": []
+}
