@@ -58,10 +58,14 @@ self.addEventListener('activate', evt => {
 });
 
 // Evento 'fetch': Intercepta requisições de rede.
-// Estratégia: Cache-First. Tenta servir do cache, se falhar, busca na rede.
 self.addEventListener('fetch', evt => {
-    // Ignora requisições que não sejam GET (ex: POST, PUT).
+    // Ignora requisições que não sejam GET.
     if (evt.request.method !== 'GET') {
+        return;
+    }
+
+    // Ignora requisições de extensões do Chrome e outras que não sejam http.
+    if (!evt.request.url.startsWith('http')) {
         return;
     }
 
@@ -86,10 +90,9 @@ self.addEventListener('fetch', evt => {
             })
             .catch(error => {
                 // 3. Se a rede falhar (offline), serve o index.html principal como fallback para navegação.
-                // Isso garante que o "app" sempre abra, mesmo sem conexão.
                 console.log('[Service Worker] Falha na rede. Servindo fallback offline para navegação.', error);
                 if (evt.request.mode === 'navigate') {
-                    return caches.match('/index.html');
+                    return caches.match('/index.html') || caches.match('/');
                 }
             });
         })
