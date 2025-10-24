@@ -1,9 +1,11 @@
 // @ts-nocheck
 
-// 1. Nome do cache, único para o app e sua versão.
-const CACHE_NAME = 'peso-corporal-app-cache-v1';
+/* --- 1. CONFIGURAÇÃO OBRIGATÓRIA --- */
 
-// 2. Lista de todos os arquivos essenciais para o app funcionar offline.
+// Nome do cache atualizado para forçar a atualização.
+const CACHE_NAME = 'controle-peso-v2';
+
+// Lista de assets verificada e corrigida.
 const ASSETS_TO_CACHE = [
     '/',
     '/index.html',
@@ -11,75 +13,70 @@ const ASSETS_TO_CACHE = [
     '/index.tsx',
     '/icon-192.png',
     '/icon-512.png',
-    // Recursos externos essenciais
+    // Recursos externos essenciais mantidos para funcionalidade offline.
     'https://cdn.tailwindcss.com',
     'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css',
     'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap'
 ];
 
-// Evento 'install': Salva todos os assets essenciais em cache.
+
+/* --- 2. LÓGICA GENÉRICA (NÃO PRECISA MUDAR) --- */
+
+// Evento 'install'
 self.addEventListener('install', evt => {
-    console.log('[Service Worker] Evento: Instalar');
     evt.waitUntil(
         caches.open(CACHE_NAME)
             .then(cache => {
-                console.log('[Service Worker] Pré-cacheando assets da aplicação...');
+                console.log('[Service Worker] Pré-cacheando assets...');
                 return cache.addAll(ASSETS_TO_CACHE);
             })
             .then(() => {
-                console.log('[Service Worker] Todos os assets foram cacheados com sucesso.');
-                // Força o novo Service Worker a ativar imediatamente após a instalação.
+                console.log('[Service Worker] Assets cacheados com sucesso.');
                 return self.skipWaiting();
             })
             .catch(error => {
-                console.error('[Service Worker] Falha ao cachear assets essenciais:', error);
+                // Se um arquivo da lista falhar (ex: 404), a instalação falha.
+                console.error('[Service Worker] Falha ao cachear assets. Verifique a lista ASSETS_TO_CACHE.', error);
             })
     );
 });
 
-// Evento 'activate': Limpa caches antigos para evitar conflitos e liberar espaço.
+// Evento 'activate'
 self.addEventListener('activate', evt => {
-    console.log('[Service Worker] Evento: Ativar');
     evt.waitUntil(
         caches.keys().then(keys => {
             return Promise.all(
                 keys
-                .filter(key => key !== CACHE_NAME) // Filtra todos, exceto o cache atual.
+                .filter(key => key !== CACHE_NAME)
                 .map(key => {
                     console.log(`[Service Worker] Deletando cache antigo: ${key}`);
                     return caches.delete(key);
                 })
             );
-        }).then(() => {
-            // Garante que o novo Service Worker controle a página imediatamente.
-            return self.clients.claim();
-        })
+        }).then(() => self.clients.claim())
     );
 });
 
-// Evento 'fetch': Intercepta requisições de rede.
+// Evento 'fetch'
 self.addEventListener('fetch', evt => {
-    // Ignora requisições que não sejam GET.
-    if (evt.request.method !== 'GET') {
+    // *** CORREÇÃO APLICADA ***
+    // Ignora requisições que não sejam 'http' (ex: 'chrome-extension://')
+    if (!evt.request.url.startsWith('http')) {
         return;
     }
 
-    // Ignora requisições de extensões do Chrome e outras que não sejam http.
-    if (!evt.request.url.startsWith('http')) {
+    // Ignora requisições que não sejam GET
+    if (evt.request.method !== 'GET') {
         return;
     }
 
     evt.respondWith(
         caches.match(evt.request).then(cachedResponse => {
-            // 1. Se o recurso estiver no cache, retorna a resposta cacheada.
             if (cachedResponse) {
                 return cachedResponse;
             }
 
-            // 2. Se não estiver no cache, busca na rede.
             return fetch(evt.request).then(networkResponse => {
-                
-                // Se a busca na rede for bem-sucedida, clona e salva no cache para uso futuro.
                 if (networkResponse && networkResponse.status === 200) {
                     const responseToCache = networkResponse.clone();
                     caches.open(CACHE_NAME).then(cache => {
@@ -89,20 +86,11 @@ self.addEventListener('fetch', evt => {
                 return networkResponse;
             })
             .catch(error => {
-                // 3. Se a rede falhar (offline), serve o index.html principal como fallback para navegação.
-                console.log('[Service Worker] Falha na rede. Servindo fallback offline para navegação.', error);
+                console.log('[Service Worker] Falha na rede. Servindo fallback offline.');
                 if (evt.request.mode === 'navigate') {
                     return caches.match('/index.html') || caches.match('/');
                 }
             });
         })
     );
-});
-
-// Evento 'sync' (Opcional): Para sincronização de dados em segundo plano.
-self.addEventListener('sync', evt => {
-    if (evt.tag === 'sync-data') {
-        console.log('[Service Worker] Sincronização em segundo plano iniciada para "sync-data".');
-        // Aqui iria a lógica para enviar dados para um backend quando a conexão for restabelecida.
-    }
 });
