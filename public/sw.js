@@ -3,7 +3,7 @@
 /* --- 1. CONFIGURAÇÃO OBRIGATÓRIA --- */
 
 // Nome do cache atualizado para forçar a atualização.
-const CACHE_NAME = 'controle-peso-v2';
+const CACHE_NAME = 'controle-peso-v3';
 
 // Lista de assets verificada e corrigida.
 const ASSETS_TO_CACHE = [
@@ -11,8 +11,7 @@ const ASSETS_TO_CACHE = [
     '/index.html',
     '/manifest.json',
     '/index.tsx',
-    '/icon-192.png',
-    '/icon-512.png',
+    '/icon.svg',
     // Recursos externos essenciais mantidos para funcionalidade offline.
     'https://cdn.tailwindcss.com',
     'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css',
